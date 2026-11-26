@@ -1,33 +1,35 @@
 package app.morphe.patches.instagram.reels.noscroll
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
-
-private const val VIEW_PAGER_2 = "Landroidx/viewpager2/widget/ViewPager2;"
-private const val RECYCLER_VIEW = "Landroidx/recyclerview/widget/RecyclerView;"
+import com.android.tools.smali.dexlib2.Opcode
 
 /**
- * The internal RecyclerView of ViewPager2 (obfuscated name, e.g. LX/01qG;).
- * Matched by shape: extends RecyclerView and holds a reference to the owning ViewPager2.
+ * The Reels pager wrapper class (obfuscated, e.g. LX/091c;), found by a string unique to it.
  */
-internal object PagerOnInterceptTouchEventFingerprint : Fingerprint(
-    name = "onInterceptTouchEvent",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Z",
-    parameters = listOf("Landroid/view/MotionEvent;"),
-    custom = { _, classDef ->
-        classDef.superclass == RECYCLER_VIEW &&
-            classDef.fields.any { it.type == VIEW_PAGER_2 }
-    }
+private object ClipsViewPagerImplClassFingerprint : Fingerprint(
+    filters = listOf(
+        string("ClipsViewPagerImpl_getViewAtIndex")
+    )
 )
 
-internal object PagerOnTouchEventFingerprint : Fingerprint(
-    name = "onTouchEvent",
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Z",
-    parameters = listOf("Landroid/view/MotionEvent;"),
-    custom = { _, classDef ->
-        classDef.superclass == RECYCLER_VIEW &&
-            classDef.fields.any { it.type == VIEW_PAGER_2 }
-    }
+/**
+ * Static method of the Reels pager wrapper that decides whether the vertical ViewPager2
+ * accepts touch input (calls ViewPager2.setUserInputEnabled).
+ */
+internal object ReelsPagerUserInputFingerprint : Fingerprint(
+    classFingerprint = ClipsViewPagerImplClassFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    filters = listOf(
+        methodCall(
+            opcode = Opcode.INVOKE_VIRTUAL,
+            definingClass = "Landroidx/viewpager2/widget/ViewPager2;",
+            name = "setUserInputEnabled",
+            parameters = listOf("Z"),
+            returnType = "V"
+        )
+    )
 )

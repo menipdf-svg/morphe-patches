@@ -1,41 +1,26 @@
 package app.morphe.patches.instagram.reels.noscroll
 
-import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.instagram.shared.Constants.COMPATIBILITY_INSTAGRAM
-
-private const val VIEW_PAGER_2 = "Landroidx/viewpager2/widget/ViewPager2;"
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
 @Suppress("unused")
 val disableReelsScrollPatch = bytecodePatch(
     name = "Disable Reels scrolling",
     description = "Watch a single Reel without being able to swipe to the next one. " +
-        "Blocks touch input on every vertical ViewPager2."
+        "Only affects the Reels viewer pager."
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
 
     execute {
-        fun Fingerprint.blockVerticalTouch() {
-            val ownerField = classDef.fields.first { it.type == VIEW_PAGER_2 }
+        ReelsPagerUserInputFingerprint.let {
+            val index = it.instructionMatches.first().index
+            val enabledRegister = it.method.getInstruction<FiveRegisterInstruction>(index).registerD
 
-            method.addInstructionsWithLabels(
-                0,
-                """
-                    iget-object v0, p0, ${ownerField.definingClass}->${ownerField.name}:$VIEW_PAGER_2
-                    invoke-virtual { v0 }, $VIEW_PAGER_2->getOrientation()I
-                    move-result v0
-                    add-int/lit8 v0, v0, -0x1
-                    if-nez v0, :horizontal
-                    const/4 v0, 0x0
-                    return v0
-                    :horizontal
-                    nop
-                """
-            )
+            // Force ViewPager2.setUserInputEnabled(false) for the Reels pager only.
+            it.method.addInstruction(index, "const/4 v$enabledRegister, 0x0")
         }
-
-        PagerOnInterceptTouchEventFingerprint.blockVerticalTouch()
-        PagerOnTouchEventFingerprint.blockVerticalTouch()
     }
 }
