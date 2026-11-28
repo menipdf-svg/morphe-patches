@@ -1342,6 +1342,10 @@ Limitation: If \'Restore old video action bar\' is turned off, \'More videos\' o
     <string name="morphe_bypass_image_region_restrictions_title">Bypass image region restrictions</string>
     <string name="morphe_bypass_image_region_restrictions_summary">Redirects thumbnail requests to an alternative server to fix missing images in restricted countries</string>
 
+    <!-- layout.whitescreen.whiteScreenPatch -->
+    <string name="morphe_white_screen_title">White screen</string>
+    <string name="morphe_white_screen_summary">Shows a plain white background instead of every video and every image. Audio keeps playing</string>
+
     <!-- layout.dearrow.deArrowPatch -->
     <!-- "DeArrow" must be kept untranslated. -->
     <string name="morphe_dearrow_titles_title">DeArrow titles</string>

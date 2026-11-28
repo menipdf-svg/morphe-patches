@@ -1,0 +1,66 @@
+name: Build fork patches
+
+# Builds the patches of this fork on every push, and on main publishes the
+# .mpp file as the release "fork-latest", so it always has the same download link:
+# https://github.com/menipdf-svg/morphe-patches/releases/download/fork-latest/patches-fork.mpp
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - '**'
+    paths-ignore:
+      - '**.md'
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: build-fork-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    if: github.repository_owner != 'MorpheApp'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Cache Gradle
+        uses: burrunan/gradle-cache-action@v3
+
+      # The Morphe libraries come from GitHub Packages. GITHUB_TOKEN can read them.
+      # If it ever can't, add a classic token with read:packages as the secret GPR_TOKEN.
+      - name: Build Android bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GPR_TOKEN || secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid --no-daemon
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: patches
+          path: patches/build/libs
+
+      - name: Publish fork-latest release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MPP="$(ls patches/build/libs/patches-*.mpp | head -n 1)"
+          cp "$MPP" patches-fork.mpp
+          gh release delete fork-latest --yes --cleanup-tag || true
+          gh release create fork-latest patches-fork.mpp "$MPP" \
+            --target "$GITHUB_SHA" \
+            --title "Fork patches ($(date -u '+%Y-%m-%d %H:%M') UTC)" \
+            --notes "Built from ${GITHUB_SHA::7}. Download patches-fork.mpp and add it in Morphe Manager." \
+            --latest

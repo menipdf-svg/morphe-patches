@@ -1220,6 +1220,9 @@ Second \"item\" text"</string>
   <!-- layout.thumbnails.bypassImageRegionRestrictionsPatch -->
   <string name="morphe_bypass_image_region_restrictions_title">עקוף מגבלות תמונה אזוריות</string>
   <string name="morphe_bypass_image_region_restrictions_summary">מפנה בקשות תמונה לשרת חלופי כדי לתקן תמונות חסרות במדינות מוגבלות</string>
+  <!-- layout.whitescreen.whiteScreenPatch -->
+  <string name="morphe_white_screen_title">מסך לבן</string>
+  <string name="morphe_white_screen_summary">מציג רקע לבן בלבד במקום כל סרטון וכל תמונה. השמע ממשיך להתנגן</string>
   <!-- layout.dearrow.deArrowPatch -->
   <!-- "DeArrow" must be kept untranslated. -->
   <string name="morphe_dearrow_titles_title">כותרות DeArrow</string>
